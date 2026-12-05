@@ -29,6 +29,21 @@ VID, PID = 0x6767, 0x0727
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.join(HERE, "..", "dongle-fw", "build")
 
+class _LegacyDevice:
+    """hidapi's older hid.device API: read() returns a list of ints, not bytes."""
+    def __init__(self, path):
+        self._d = hid.device()
+        self._d.open_path(path)
+    def write(self, data): return self._d.write(data)
+    def read(self, size, timeout_ms=0):
+        r = self._d.read(size, timeout_ms)
+        return bytes(r) if isinstance(r, (list, tuple)) else (r or b"")
+    def close(self): self._d.close()
+
+def open_path(path):
+    """A dongle by HID path: the hid package's Device, or hidapi's older hid.device."""
+    return hid.Device(path=path) if hasattr(hid, "Device") else _LegacyDevice(path)
+
 def dongles():
     for d in hid.enumerate(VID, PID):
         if (d.get("product_string") or "").startswith("Doorman Dongle") and d.get("interface_number", 0) <= 0: yield d
@@ -36,7 +51,7 @@ def dongles():
 def open_dev(want=None):
     want = os.environ.get("DONGLE", "") if want is None else want   # with several: part of a name or serial
     for d in dongles():
-        if want in d["product_string"] or want in (d.get("serial_number") or ""): return hid.Device(path=d["path"])
+        if want in d["product_string"] or want in (d.get("serial_number") or ""): return open_path(d["path"])
     sys.exit(f"dongle app not found (6767:0727 'Doorman Dongle'{' ' + want if want else ''})")
 
 _seq = 0
@@ -234,7 +249,7 @@ def main_of(base, skip):
     """The other plugged-in dongle whose network base is base, or None."""
     for d in dongles():
         if d.get("serial_number") == skip: continue
-        h = hid.Device(path=d["path"])
+        h = open_path(d["path"])
         st, r = cmd(h, 0x3F, b"\xff")
         if st == 0 and u32(r, 6) == base: return h
         h.close()
