@@ -4,6 +4,12 @@
 # make check-nrf52833 -> the nRF52833 boards only
 CC = arm-none-eabi-gcc
 OBJCOPY = arm-none-eabi-objcopy
+# Windows' Python installs python.exe, not python3.exe
+ifeq ($(OS),Windows_NT)
+PYTHON ?= python
+else
+PYTHON ?= python3
+endif
 TUSB = ../third_party/tinyusb
 NRFX = ../third_party/nrfx
 CFLAGS = -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -Os -flto -g -ffunction-sections -fdata-sections \
@@ -26,11 +32,11 @@ LDFLAGS = -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -flto -Wl,-
 BOARD_FILES = $(wildcard ../boards/*.json)
 build/boards.mk: $(BOARD_FILES) ../tools/boards.py
 	@mkdir -p build
-	python3 ../tools/boards.py mk $@
+	$(PYTHON) ../tools/boards.py mk $@
 -include build/boards.mk
 build/board_%.h: ../boards/%.json ../tools/boards.py
 	@mkdir -p build
-	python3 ../tools/boards.py header $* $@
+	$(PYTHON) ../tools/boards.py header $* $@
 soc = $(soc_$(1))
 device_nrf52840 = NRF52840_XXAA
 device_nrf52833 = NRF52833_XXAA
@@ -63,7 +69,7 @@ $(foreach v,$(BANKED),$(eval $(call variant,$(v))))
 # firmwares/dongle/ (../tools/boards.py zip: board.json, the install image, the two bank images).
 build/zips/%.zip: ../boards/%.json ../tools/boards.py ../common/doorman_versions.h
 	@mkdir -p build/zips
-	python3 ../tools/boards.py zip $* build $@
+	$(PYTHON) ../tools/boards.py zip $* build $@
 $(foreach v,$(VARIANTS),$(eval build/zips/$(v).zip: build/doorman_dongle_$(v).hex build/doorman_dongle_$(v)_a.bin build/doorman_dongle_$(v)_b.bin $(if $(filter uf2,$(bootloader_$(v))),build/doorman_dongle_$(v).uf2)))
 build/zips/idx.zip: build/doorman_dongle_idx.bin
 zips: $(foreach v,$(VARIANTS),build/zips/$(v).zip) build/zips/idx.zip
@@ -91,18 +97,22 @@ build/%_b.bin: build/%_b.elf
 	$(OBJCOPY) -O binary $< $@
 	truncate -s %4 $@
 # bank A's image packed for the install image, checked by unpacking it with the stub's own code on this host
+ifeq ($(OS),Windows_NT)
+HOSTCC ?= gcc          # Windows has no cc; the mingw-w64 gcc builds lzcheck
+else
 HOSTCC ?= cc
+endif
 build/lzcheck: tools/lzcheck.c src/lz_unpack.h
 	@mkdir -p build
 	$(HOSTCC) -O2 -Wall -Isrc -o $@ $<
 build/%_a.lz: build/%_a.bin tools/lzpack.py build/lzcheck
-	python3 tools/lzpack.py $< $@
+	$(PYTHON) tools/lzpack.py $< $@
 	build/lzcheck $@ $<
 build/%.hex: build/%.elf
 	$(OBJCOPY) -O ihex $< $@
 UF2_FAMILY ?= 0xADA52840
 build/%.uf2: build/%.hex
-	python3 tools/uf2conv.py -f $(UF2_FAMILY) -c -o $@ $< >/dev/null
+	$(PYTHON) tools/uf2conv.py -f $(UF2_FAMILY) -c -o $@ $< >/dev/null
 
 clean:
 	rm -rf build
