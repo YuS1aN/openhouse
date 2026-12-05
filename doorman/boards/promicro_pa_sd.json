@@ -1,0 +1,19 @@
+{
+  "id": 23,
+  "display": "Pro Micro + RFX2401C",
+  "product": "Dongle Pro Micro PA",
+  "note": "Custom: TXEN P0.24 / RXEN P0.22, PA always powered",
+  "soc": "nrf52840",
+  "bootloader": "uf2",
+  "led": {
+    "pin": "P0.15",
+    "active_low": false
+  },
+  "fem": {
+    "ctx": "P0.24",
+    "crx": "P0.22",
+    "txpower": "Neg4dBm"
+  },
+  "pair_page": "0xEC000",
+  "softdevice": true
+}

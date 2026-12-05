@@ -52,6 +52,8 @@ inline constexpr Board kBoards[] = {
   {"foxdongleneo", 20, false, "FoxDongleNEO", "SlimeVR receiver (UF2)", "nrf52840", "uf2", false, false, "foxdongleneo_uf2"},
   {"foxpromicro_rfek", 21, false, "FoxProMicro RFEK", "SlimeVR receiver (UF2)", "nrf52840", "uf2", false, false, "foxpromicro_rfek_uf2"},
   {"etee_dongle", 22, false, "etee Dongle", "SlimeVR receiver (UF2)", "nrf52840", "uf2", false, false, "etee_dongle_uf2"},
+  {"promicro_pa", 23, false, "Pro Micro + RFX2401C", "Custom: TXEN P0.24 / RXEN P0.22, PA always powered", "nrf52840", "uf2", false, false, ""},
+  {"promicro_pa_sd", 23, true, "Pro Micro + RFX2401C", "Custom: TXEN P0.24 / RXEN P0.22, PA always powered", "nrf52840", "uf2", false, false, ""},
 };
 
 // The board a dongle runs: by its id, and for boards sharing one, whether its bootloader keeps a SoftDevice.
